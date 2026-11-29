@@ -9,6 +9,7 @@ author_profile: true
 Annotated base R chart, Anscombe's quartet, base R fine-tuning, the same chart in ggplot2, and a COVID deaths replication.
 
 [View Assignment 3 (PDF)]({{ '/assets/assignment/assignment_3.pdf' | relative_url }})
+
 ## Assignment 4: Hackathon
 
 This assignment based on 48‑Hour Chart Hackathon.
