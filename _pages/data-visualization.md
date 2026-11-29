@@ -18,3 +18,11 @@ This assignment based on 48‑Hour Chart Hackathon.
 
 ---
 
+## Assignment 5: Base Graphics, ggplot2, and Output Formats
+
+Six charts in base R and ggplot2 from the Happy Planet Index 2025 data, a comparison of six export formats, and a reflection on pie charts.
+
+[View Assignment 5 (PDF)]({{ '/assets/assignment/assignment_5.pdf' | relative_url }})
+
+[View Assignment 5 code (Quarto)]({{ '/assets/assignment/assignment05.qmd' | relative_url }})
+
