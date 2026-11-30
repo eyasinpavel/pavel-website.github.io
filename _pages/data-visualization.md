@@ -5,6 +5,14 @@ layout: single
 author_profile: true
 ---
 
+## Assignment 1: Anscombe's Quartet, Winter Colors, and a Chart Critique
+
+Anscombe's (1973) four regression data sets with diagnostics and a better model for each, the Fall.R L-system tree recolored as Winter, and a critique and redesign of Reuters' 2014 "Gun deaths in Florida" chart rebuilt from FDLE data. The page includes the full R code for every figure.
+
+[View Assignment 1 (HTML)]({{ '/assets/assignment/assignment01.html' | relative_url }})
+
+---
+
 ## Assignment 2: Base R Graphics
 
 Murrell's base R graphics code run line by line, then par(), box(), axis(), hist(), boxplot(), pie(), persp(), points(), lines(), text(), mtext() and legend() applied to the Happy Planet Index 2025 data. The page includes the full R code for every figure.
