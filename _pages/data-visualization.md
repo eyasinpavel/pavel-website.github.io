@@ -40,3 +40,11 @@ This assignment based on 48‑Hour Chart Hackathon.
 Six charts in base R and ggplot2 from the Happy Planet Index 2025 data, a comparison of six export formats, and a reflection on pie charts. The page includes the full R code.
 
 [View Assignment 5 (HTML)]({{ '/assets/assignment/assignment05.html' | relative_url }})
+
+## Assignment 7: Hackathon 2.0
+
+Team Shiny app built on Texas obesity data, with a scatter plot, a bubble chart and a table with embedded charts, following Abela's chart chooser.
+
+[View Assignment 7 (PDF)]({{ '/assets/assignment/Assignment%207.pdf' | relative_url }})
+
+---
