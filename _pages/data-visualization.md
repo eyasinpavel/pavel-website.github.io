@@ -9,7 +9,7 @@ author_profile: true
 
 Murrell's base R graphics code run line by line, then par(), box(), axis(), hist(), boxplot(), pie(), persp(), points(), lines(), text(), mtext() and legend() applied to the Happy Planet Index 2025 data. The page includes the full R code for every figure.
 
-[View Assignment 2 (HTML)]({{ '/assets/assignment/assignment_2.html' | relative_url }}) · [R Markdown source]({{ '/assets/assignment/assignment02.Rmd' | relative_url }}) · [Annotated murrell01.R]({{ '/assets/assignment/murrell01.R' | relative_url }})
+[View Assignment 2 (HTML)]({{ '/assets/assignment/assignment02.html' | relative_url }})
 
 ---
 
