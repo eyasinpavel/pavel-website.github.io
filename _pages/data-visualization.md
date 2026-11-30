@@ -4,6 +4,15 @@ permalink: /data-visualization/
 layout: single
 author_profile: true
 ---
+
+## Assignment 2: Base R Graphics
+
+Murrell's base R graphics code run line by line, then par(), box(), axis(), hist(), boxplot(), pie(), persp(), points(), lines(), text(), mtext() and legend() applied to the Happy Planet Index 2025 data. The page includes the full R code for every figure.
+
+[View Assignment 2 (HTML)]({{ '/assets/assignment/assignment_2.html' | relative_url }}) · [R Markdown source]({{ '/assets/assignment/assignment02.Rmd' | relative_url }}) · [Annotated murrell01.R]({{ '/assets/assignment/murrell01.R' | relative_url }})
+
+---
+
 ## Assignment 3: Anatomy of a Chart
 
 Annotated base R chart, Anscombe's quartet, base R fine-tuning, the same chart in ggplot2, and a COVID deaths replication.
