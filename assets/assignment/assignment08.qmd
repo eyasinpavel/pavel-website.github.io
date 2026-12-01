@@ -1,0 +1,285 @@
+---
+title: "Who Redistributes? Income Inequality Before and After Taxes"
+author: "Pavel"
+format:
+  dashboard:
+    theme: [flatly, assignment08.scss]
+    orientation: rows
+    scrolling: false
+    nav-buttons:
+      - icon: github
+        href: https://github.com/eyasinpavel/pavel-website.github.io/tree/main/assets/assignment
+        aria-label: GitHub repository
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(plotly)
+library(DT)
+
+gini <- read_csv("assignment08_data.csv", show_col_types = FALSE)
+
+col_pre   <- "#D55E00"   # before taxes
+col_post  <- "#0072B2"   # after taxes / United States
+col_other <- "#A0A7AE"   # other countries
+
+
+# Common plotly settings (source notes are written under each chart in its card)
+tidy_plot <- function(p) {
+  p |>
+    layout(margin = list(t = 40, b = 60)) |>
+    config(displaylogo = FALSE,
+           modeBarButtonsToRemove = c("lasso2d", "select2d"))
+}
+
+us <- gini |> filter(country == "United States", !is.na(gini_pre))
+us_last  <- us |> slice_max(year)
+us_1979  <- us |> filter(year == 1979)
+
+# Latest year since 2015 with both measures, one row per country
+latest <- gini |>
+  filter(year >= 2015, !is.na(gini_pre), !is.na(gini_post)) |>
+  group_by(country) |>
+  slice_max(year, n = 1) |>
+  ungroup() |>
+  arrange(redistribution) |>
+  mutate(rank_low = row_number())
+
+us_rank <- latest |> filter(country == "United States") |> pull(rank_low)
+n_latest <- nrow(latest)
+below_us <- latest |> filter(rank_low < us_rank) |> pull(country)
+bar_title <- paste0("Only ", paste(below_us, collapse = " and "),
+                    " reduce inequality less than the US (", n_latest, " countries)")
+```
+
+# United States
+
+## Row {height="22%"}
+
+```{r}
+#| content: valuebox
+#| title: !expr paste0("US Gini after taxes, ", us_last$year)
+list(
+  icon  = "graph-up",
+  color = "primary",
+  value = sprintf("%.3f", us_last$gini_post)
+)
+```
+
+```{r}
+#| content: valuebox
+#| title: !expr paste0("Inequality removed by US taxes and transfers, ", us_last$year)
+list(
+  icon  = "arrow-down-circle",
+  color = "warning",
+  value = paste0(round(us_last$redistribution, 1), "%")
+)
+```
+
+```{r}
+#| content: valuebox
+#| title: "Change in US after-tax Gini since 1979"
+list(
+  icon  = "arrow-up-right",
+  color = "danger",
+  value = sprintf("%+.3f", us_last$gini_post - us_1979$gini_post)
+)
+```
+
+```{r}
+#| content: valuebox
+#| title: !expr paste0("US rank in redistribution (1 = least), of ", n_latest, " countries")
+list(
+  icon  = "list-ol",
+  color = "secondary",
+  value = paste0(us_rank, " of ", n_latest)
+)
+```
+
+## Row {height="78%"}
+
+::: {.card title="US inequality has risen since 1979, both before and after taxes"}
+
+```{r}
+plot_ly(us, x = ~year) |>
+  add_ribbons(ymin = ~gini_post, ymax = ~gini_pre,
+              fillcolor = "rgba(230,159,0,0.15)",
+              line = list(width = 0), name = "Reduced by taxes and transfers",
+              hoverinfo = "skip") |>
+  add_lines(y = ~gini_pre, name = "Before taxes (market income)",
+            line = list(color = col_pre, width = 2.5),
+            text = ~sprintf("%d<br>Before taxes: %.3f", year, gini_pre),
+            hoverinfo = "text") |>
+  add_lines(y = ~gini_post, name = "After taxes and transfers",
+            line = list(color = col_post, width = 2.5),
+            text = ~sprintf("%d<br>After taxes: %.3f<br>Reduction: %.1f%%",
+                            year, gini_post, redistribution),
+            hoverinfo = "text") |>
+  layout(
+    xaxis = list(title = "Year", range = c(1962, 2024)),
+    updatemenus = list(list(
+      type = "buttons", direction = "right", x = 0, y = 1.02,
+      xanchor = "left", yanchor = "bottom", showactive = TRUE,
+      buttons = list(
+        list(label = "All years", method = "relayout",
+             args = list("xaxis.range", c(1962, 2024))),
+        list(label = "Since 1979", method = "relayout",
+             args = list("xaxis.range", c(1978, 2024))),
+        list(label = "Since 2000", method = "relayout",
+             args = list("xaxis.range", c(1999, 2024)))
+      )
+    )),
+    yaxis = list(title = "Gini coefficient (0 = equal, 1 = unequal)",
+                 range = c(0.25, 0.55)),
+    legend = list(orientation = "h", x = 0, y = -0.2, yanchor = "top"),
+    hovermode = "x unified"
+  ) |>
+  tidy_plot()
+```
+
+<p class="source-note">Source: Luxembourg Income Study (2025), processed by Our World in Data. Gini coefficient of equivalized household income. Hover for values; use the buttons to change the time window.</p>
+
+:::
+
+::: {.card title="Since the 1980s, the US has redistributed less than six peer democracies in almost every year"}
+
+```{r}
+peers <- c("United States", "Canada", "United Kingdom", "Germany",
+           "Sweden", "Australia", "Japan")
+peer_df <- gini |>
+  filter(country %in% peers, !is.na(redistribution), year >= 1980) |>
+  mutate(is_us = country == "United States")
+
+p <- plot_ly()
+for (cty in setdiff(peers, "United States")) {
+  p <- p |> add_lines(
+    data = filter(peer_df, country == cty), x = ~year, y = ~redistribution,
+    name = cty, line = list(color = col_other, width = 1.5),
+    text = ~sprintf("%s, %d<br>Reduction: %.1f%%", country, year, redistribution),
+    hoverinfo = "text"
+  )
+}
+p |>
+  add_lines(data = filter(peer_df, is_us), x = ~year, y = ~redistribution,
+            name = "United States", line = list(color = col_post, width = 3.5),
+            text = ~sprintf("United States, %d<br>Reduction: %.1f%%", year, redistribution),
+            hoverinfo = "text") |>
+  layout(
+    xaxis = list(title = "Year"),
+    yaxis = list(title = "Reduction in Gini from taxes and transfers (%)",
+                 ticksuffix = "%"),
+    legend = list(orientation = "h", x = 0, y = -0.2, yanchor = "top"),
+    hovermode = "closest"
+  ) |>
+  tidy_plot()
+```
+
+<p class="source-note">Source: Luxembourg Income Study (2025), processed by Our World in Data. Reduction = (Gini before taxes - Gini after) / Gini before. Click a country in the legend to hide or show it.</p>
+
+:::
+
+# Across countries
+
+## Row
+
+::: {.card title="Germany and the US start out equally unequal; after taxes Germany is far more equal"}
+
+```{r}
+ref <- tibble(pre = c(0.30, 0.75)) |>
+  crossing(r = c(0.2, 0.4)) |>
+  mutate(post = pre * (1 - r), lab = paste0(r * 100, "% reduction"))
+
+latest_plot <- latest |>
+  mutate(group = case_when(country == "United States" ~ "United States",
+                           country == "Germany" ~ "Germany",
+                           TRUE ~ "Other countries"),
+         hover = sprintf("<b>%s</b> (%d)<br>Region: %s<br>Before taxes: %.3f<br>After taxes: %.3f<br>Reduction: %.1f%%",
+                         country, year, region, gini_pre, gini_post, redistribution))
+
+plot_ly() |>
+  add_lines(data = filter(ref, r == 0.2), x = ~pre, y = ~post,
+            line = list(color = "#cccccc", dash = "dot"),
+            name = "20% reduction", hoverinfo = "name") |>
+  add_lines(data = filter(ref, r == 0.4), x = ~pre, y = ~post,
+            line = list(color = "#cccccc", dash = "dash"),
+            name = "40% reduction", hoverinfo = "name") |>
+  add_markers(data = filter(latest_plot, group == "Other countries"),
+              x = ~gini_pre, y = ~gini_post, name = "Other countries",
+              marker = list(size = 10, color = col_other,
+                            line = list(color = "white", width = 1)),
+              text = ~hover, hoverinfo = "text") |>
+  add_markers(data = filter(latest_plot, group == "Germany"),
+              x = ~gini_pre, y = ~gini_post, name = "Germany",
+              marker = list(size = 13, color = col_pre,
+                            line = list(color = "white", width = 1)),
+              text = ~hover, hoverinfo = "text") |>
+  add_markers(data = filter(latest_plot, group == "United States"),
+              x = ~gini_pre, y = ~gini_post, name = "United States",
+              marker = list(size = 13, color = col_post,
+                            line = list(color = "white", width = 1)),
+              text = ~hover, hoverinfo = "text") |>
+  layout(
+    xaxis = list(title = "Gini before taxes (market income, 0-1)", range = c(0.30, 0.75)),
+    yaxis = list(title = "Gini after taxes and transfers (0-1)", range = c(0.20, 0.65)),
+    legend = list(orientation = "h", x = 0, y = -0.2, yanchor = "top")
+  ) |>
+  tidy_plot()
+```
+
+<p class="source-note">Source: Luxembourg Income Study (2025), processed by Our World in Data. Latest year since 2015 with both measures. Points below the dashed line remove more than 40% of market-income inequality.</p>
+
+:::
+
+::: {.card title="`r bar_title`"}
+
+```{r}
+bar_df <- latest |>
+  mutate(country = fct_reorder(country, redistribution),
+         fill = if_else(country == "United States", col_post, col_other))
+
+plot_ly(bar_df, x = ~redistribution, y = ~country, type = "bar",
+        orientation = "h", marker = list(color = ~fill),
+        text = ~sprintf("%s (%d)<br>Reduction: %.1f%%<br>Before: %.3f  After: %.3f",
+                        country, year, redistribution, gini_pre, gini_post),
+        hoverinfo = "text", textposition = "none") |>
+  layout(
+    xaxis = list(title = "Reduction in Gini from taxes and transfers (%)",
+                 ticksuffix = "%"),
+    yaxis = list(title = "", tickfont = list(size = 10)),
+    showlegend = FALSE
+  ) |>
+  tidy_plot()
+```
+
+<p class="source-note">Source: Luxembourg Income Study (2025), processed by Our World in Data. Latest year since 2015 with both measures, one bar per country.</p>
+
+:::
+
+# Data
+
+## Row
+
+```{r}
+#| title: "All country-years: search or sort any column (Gini on a 0-1 scale)"
+gini |>
+  transmute(Country = country, Region = region, Year = year,
+            `Gini before taxes` = gini_pre,
+            `Gini after taxes` = gini_post,
+            `Reduction (%)` = round(redistribution, 1)) |>
+  arrange(Country, desc(Year)) |>
+  datatable(
+    rownames = FALSE,
+    caption = htmltools::tags$caption(
+      style = "caption-side: bottom; font-size: 0.8rem; color: #6c757d;",
+      "Source: Luxembourg Income Study (2025), processed by Our World in Data; distributed by TidyTuesday (2025-08-05). Blank = not reported."
+    ),
+    options = list(pageLength = 15, scrollX = TRUE)
+  ) |>
+  formatRound(c("Gini before taxes", "Gini after taxes"), 3)
+```
