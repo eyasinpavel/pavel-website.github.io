@@ -48,3 +48,13 @@ Team Shiny app built on Texas obesity data, with a scatter plot, a bubble chart 
 [View Assignment 7 (PDF)]({{ '/assets/assignment/Assignment%207.pdf' | relative_url }})
 
 ---
+
+## Assignment 8: Dashboard
+
+A Quarto dashboard on income inequality before and after taxes and transfers in 52 countries, 1963–2023 (Luxembourg Income Study via Our World in Data). It has three pages (United States, Across countries, Data), four value boxes, four interactive plotly charts and a searchable table.
+
+[View Assignment 8 dashboard (HTML)]({{ '/assets/assignment/assignment08.html' | relative_url }})
+
+[Code repository](https://github.com/eyasinpavel/pavel-website.github.io/tree/main/assets/assignment)
+
+[Project plan](https://github.com/eyasinpavel/pavel-website.github.io/blob/main/assets/assignment/assignment08_PLAN.md)
