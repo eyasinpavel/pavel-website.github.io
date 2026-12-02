@@ -58,3 +58,16 @@ A Quarto dashboard on income inequality before and after taxes and transfers in 
 [Code repository](https://github.com/eyasinpavel/pavel-website.github.io/tree/main/assets/assignment)
 
 [Project plan](https://github.com/eyasinpavel/pavel-website.github.io/blob/main/assets/assignment/assignment08_PLAN.md)
+
+---
+
+## Assignment 9: Mapping Your Data
+
+Static and reactive maps of the Happy Planet Index (2006–2025). The static page joins HPI to Natural Earth boundaries by ISO-3 code, compares three projections, maps the 2025 HPI score as a choropleth in Equal Earth, compares equal-interval, quantile and Jenks classes, and maps population with proportional symbols. The dashboard lets you change the variable, year, region and colour scale, and the map, value boxes, top-10 chart and histogram update together.
+
+- [View Assignment 9 static maps (HTML)](https://eyasinpavel.github.io/pavel-website.github.io/assets/assignment/maps.html)
+- [Open the Assignment 9 dashboard](https://01a23508-0d3e-e3cd-fd7c-dc5c0cf45511.share.connect.posit.cloud/)
+- [Code repository](https://github.com/eyasinpavel/pavel-website.github.io/tree/main/assets/assignment)
+- [Project plan (Assignment 9 section)](https://github.com/eyasinpavel/pavel-website.github.io/blob/main/assets/assignment/PLAN.md)
+
+<iframe src="https://01a23508-0d3e-e3cd-fd7c-dc5c0cf45511.share.connect.posit.cloud/" width="100%" height="900" style="border:1px solid #ddd; border-radius:6px;" title="Happy Planet Index reactive map" loading="lazy"></iframe>
