@@ -154,7 +154,7 @@ server <- function(input, output, session) {
   # Base map once; polygons are redrawn by leafletProxy() below
   output$map <- renderLeaflet(
     leaflet(options = leafletOptions(minZoom = 1, worldCopyJump = TRUE)) |>
-      addProviderTiles("CartoDB.Positron") |>
+  addProviderTiles("Esri.WorldGrayCanvas") |>
       setView(lng = 10, lat = 20, zoom = 2))
 
   observe({
