@@ -1,0 +1,218 @@
+---
+title: "Assignment 9: Mapping the Happy Planet Index"
+subtitle: "EPPS 6356 Data Visualization, Fall 2026"
+author: "Pavel"
+format:
+  html:
+    code-fold: show
+    code-tools: true
+    toc: true
+    embed-resources: true
+lightbox: true
+execute:
+  warning: false
+  message: false
+---
+
+The maps below use the 2025 values from the Happy Planet Index 2026 data file (Abdallah & Barbera Mas, 2026), sheet "All Data". One row of each map is a country. Boundaries come from Natural Earth at 1:50m scale, and the join key is the ISO 3166-1 alpha-3 code.
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(readxl)
+library(sf)
+library(patchwork)
+library(classInt)
+
+# --- HPI data: long panel 2006-2025; header is on row 2 of "All Data" ----------
+regions <- c("1" = "Latin America", "2" = "N. America & Oceania",
+             "3" = "Western Europe", "4" = "Middle East & N. Africa",
+             "5" = "Africa", "6" = "South Asia",
+             "7" = "Eastern Europe & Central Asia", "8" = "East Asia")
+
+hpi_all <- read_excel("data/HPI.xlsx", sheet = "All Data", skip = 1) |>
+  select(country = Country, iso = ISO, continent = Continent,
+         population = Population, year = Year,
+         life_exp = `Life Expectancy`, life_sat = `Life Satisfaction`,
+         eco_fp = `Ecological Footprint`, hpi = HPI,
+         gdp_pc = `GDP per capita`) |>
+  filter(!is.na(iso), !is.na(year)) |>
+  mutate(region = unname(regions[as.character(continent)]),
+         across(c(population, life_exp, life_sat, eco_fp, hpi, gdp_pc),
+                as.numeric))
+
+hpi <- filter(hpi_all, year == 2025)
+
+# --- Boundaries: Natural Earth 1:50m ------------------------------------------
+# rnaturalearthdata::countries50 is the object that
+# rnaturalearth::ne_countries(scale = "medium", returnclass = "sf") returns.
+countries <- rnaturalearthdata::countries50 |>
+  st_as_sf() |>
+  filter(continent != "Antarctica") |>
+  # Natural Earth codes Kosovo as -99; HPI uses the user-assigned code XKX
+  mutate(iso_a3_eh = if_else(adm0_a3 == "KOS", "XKX", iso_a3_eh)) |>
+  # Keep "-99" areas (Somaliland, Northern Cyprus) so they draw in grey, but
+  # drop dependencies that share a code with their country (e.g., AUS)
+  filter(type != "Dependency" |
+           !iso_a3_eh %in% iso_a3_eh[type != "Dependency"]) |>
+  select(iso_a3_eh, name_long, continent, pop_est)
+
+caption_txt <- "Source: Happy Planet Index 2026 data file (2025 values); boundaries: Natural Earth 1:50m. Projection: Equal Earth (EPSG:8857)."
+```
+
+## 1. Join and check
+
+```{r}
+#| label: join
+# Rows of HPI with no matching boundary
+unmatched <- anti_join(hpi, st_drop_geometry(countries),
+                       by = c("iso" = "iso_a3_eh")) |>
+  select(country, iso)
+unmatched
+
+hpi_map <- countries |>
+  left_join(hpi, by = c("iso_a3_eh" = "iso")) |>
+  st_transform("EPSG:8857")
+
+# Boundaries with no HPI row, and HPI rows with no 2025 score
+n_no_row   <- sum(is.na(hpi_map$country))
+n_no_score <- sum(!is.na(hpi_map$country) & is.na(hpi_map$hpi))
+c(boundaries = nrow(countries), hpi_rows = nrow(hpi),
+  boundaries_without_hpi_row = n_no_row,
+  hpi_rows_without_2025_score = n_no_score)
+
+hpi_map |> st_drop_geometry() |>
+  filter(!is.na(country), is.na(hpi)) |> pull(country)
+```
+
+The only failed match was Kosovo, which Natural Earth codes as `-99` and HPI codes as `XKX`; recoding it from Natural Earth's `adm0_a3` field fixes it, so every 2025 HPI row now has a boundary. What stays grey cannot be fixed by recoding: `r n_no_row` boundaries have no 2025 HPI row at all (most are small islands and territories, but the file has never covered Angola, Cuba, North Korea, Syria, South Sudan or Papua New Guinea, and its rows for Russia and Ukraine stop in 2021 and for Israel and Palestine in 2022), and `r n_no_score` countries have a 2025 row but no HPI score because a component, usually life satisfaction, is missing.
+
+## 2. Projection comparison
+
+```{r}
+#| label: projections
+#| fig-width: 11
+#| fig-height: 3.6
+world2 <- countries |>
+  mutate(hl = case_when(name_long == "Greenland" ~ "Greenland",
+                        continent == "Africa"    ~ "Africa",
+                        .default = "Other"))
+
+panel <- function(crs, label) {
+  ggplot(st_transform(world2, crs)) +
+    geom_sf(aes(fill = hl), colour = NA) +
+    labs(title = label) +
+    scale_fill_manual(values = c(Africa = "#c0504d", Greenland = "#1f4e79",
+                                 Other = "grey85"), guide = "none") +
+    theme_void(base_size = 11)
+}
+
+panel("EPSG:4326", "EPSG:4326 (lon/lat)") +
+  panel("EPSG:3857", "EPSG:3857 (Web Mercator)") +
+  panel("EPSG:8857", "EPSG:8857 (Equal Earth)") +
+  plot_layout(nrow = 1)
+```
+
+In lon/lat and especially in Web Mercator, area grows toward the poles, so Greenland looks close to Africa's size in Mercator even though Africa is about fourteen times larger. Equal Earth keeps areas in true proportion, so I publish the static maps in Equal Earth; a choropleth colours whole areas, and an equal-area projection keeps large northern countries from dominating the picture.
+
+## 3. Choropleth
+
+```{r}
+#| label: choropleth
+#| fig-width: 10
+#| fig-height: 5.6
+# Shared helper: cut a variable into classes, with "No data" as its own level
+classify <- function(x, style, n = 5, digits = 1) {
+  set.seed(6356)                       # jenks uses a random start on large n
+  brks <- classIntervals(x[!is.na(x)], n = n, style = style)$brks
+  labs <- paste0(format(round(head(brks, -1), digits), nsmall = digits), "–",
+                 format(round(brks[-1], digits), nsmall = digits))
+  out <- cut(x, brks, labels = labs, include.lowest = TRUE)
+  fct_na_value_to_level(out, level = "No data")
+}
+
+pal5 <- c("#ffffcc", "#a1dab4", "#41b6c4", "#2c7fb8", "#253494")
+# Name the colours by class label so every class (and "No data") gets its colour
+class_cols <- function(f) set_names(c(pal5, "grey80"), levels(f))
+
+hpi_map <- hpi_map |> mutate(hpi_q = classify(hpi, "quantile"))
+
+ggplot(hpi_map) +
+  geom_sf(aes(fill = hpi_q), colour = "white", linewidth = 0.1) +
+  scale_fill_manual(values = class_cols(hpi_map$hpi_q),
+                    name = "HPI score, 0–100\n(quintiles)", drop = FALSE) +
+  labs(title = "Latin America leads the 2025 Happy Planet Index; Africa scores lowest",
+       subtitle = "HPI combines life expectancy and life satisfaction relative to ecological footprint",
+       caption = caption_txt) +
+  theme_void(base_size = 12) +
+  theme(legend.position = "right",
+        plot.title = element_text(face = "bold"),
+        plot.caption = element_text(hjust = 0, size = 8.5, colour = "grey30"))
+```
+
+## 4. Classification comparison
+
+```{r}
+#| label: classes
+#| fig-width: 12
+#| fig-height: 3.8
+class_panel <- function(style, label) {
+  d <- hpi_map |> mutate(cls = classify(hpi, style))
+  counts <- table(d$cls[!is.na(d$hpi)])[1:5]
+  ggplot(d) +
+    geom_sf(aes(fill = cls), colour = "white", linewidth = 0.05) +
+    scale_fill_manual(values = class_cols(d$cls),
+                      name = "HPI score", drop = FALSE) +
+    labs(title = label,
+         subtitle = paste("Countries per class:", paste(counts, collapse = " / "))) +
+    theme_void(base_size = 10) +
+    theme(legend.position = "bottom", legend.text = element_text(size = 7),
+          legend.title = element_blank(), legend.key.size = unit(0.3, "cm")) +
+    guides(fill = guide_legend(nrow = 2))
+}
+
+class_panel("equal", "Equal interval") +
+  class_panel("quantile", "Quantile") +
+  class_panel("jenks", "Jenks natural breaks") +
+  plot_layout(nrow = 1) +
+  plot_annotation(caption = caption_txt)
+```
+
+```{r}
+#| label: class-breaks
+#| echo: false
+cls_counts <- map(set_names(c("equal", "quantile", "jenks")),
+                  \(s) as.vector(table(classify(hpi$hpi[!is.na(hpi$hpi)], s))))
+```
+
+Equal intervals split the 34–68 range into five equal steps, which leaves `r cls_counts$equal[5]` country (Costa Rica) alone in the top class and puts most of the world in the middle three, so the map reads as a mostly uniform middle with Africa in the lowest shades. Quantiles put about 27 countries in each class, which spreads the colours evenly and makes the Latin America versus sub-Saharan Africa contrast sharpest, though it also turns small score gaps near the median into full colour steps. Jenks lands in between: its lowest class (`r cls_counts$jenks[1]` countries below about 39) isolates the clearest cluster of low scorers, and the upper classes look close to the quantile map. I would publish the quantile map, because the HPI is a relative ranking and readers mostly want to know where a country sits among others; the legend shows the actual score ranges so the uneven widths are visible.
+
+## 5. Proportional symbols
+
+```{r}
+#| label: symbols
+#| fig-width: 10
+#| fig-height: 5.6
+pts <- hpi_map |>
+  mutate(pop_m = population / 1000) |>    # HPI population is in thousands (UNPD)
+  filter(!is.na(pop_m)) |>
+  arrange(desc(pop_m)) |>                 # draw large circles first
+  st_point_on_surface()
+
+ggplot() +
+  geom_sf(data = hpi_map, fill = "grey90", colour = "white", linewidth = 0.1) +
+  geom_sf(data = pts, aes(size = pop_m), shape = 21,
+          fill = "#c0504d", colour = "white", alpha = 0.7) +
+  scale_size_area(max_size = 16, name = "Population, 2025 (millions)",
+                  breaks = c(10, 100, 500, 1000)) +
+  labs(title = "India and China each have about 1.4 billion people; three in four HPI countries have under 40 million",
+       caption = sub("Source: Happy Planet Index 2026 data file \\(2025 values\\)",
+                     "Source: UN population estimates via the Happy Planet Index 2026 data file",
+                     caption_txt)) +
+  theme_void(base_size = 12) +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold"),
+        plot.caption = element_text(hjust = 0, size = 8.5, colour = "grey30"))
+```
+
+Population is a count, so it is drawn with circle area at a point inside each country instead of with fill colour, which would make large, sparsely populated countries look heavy.
