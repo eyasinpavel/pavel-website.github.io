@@ -41,6 +41,24 @@ Six charts in base R and ggplot2 from the Happy Planet Index 2025 data, a compar
 
 [View Assignment 5 (HTML)]({{ '/assets/assignment/assignment05.html' | relative_url }})
 
+---
+
+## Assignment 6: Shiny Apps
+
+Shiny apps on three built-in R datasets (mtcars, USArrests, uspop) and on CDC PLACES county health data for Texas, with custom fonts set through CSS and through bslib. Two of the apps are published on shinyapps.io and embedded below.
+
+### Texas County Health Explorer
+
+This app compares adult obesity with diabetes or high blood pressure across Texas counties, using CDC PLACES county estimates. Pick a health condition, raise the minimum obesity level with the slider, or type a county name to narrow the list. The scatterplot and the table on the next tab always show the same counties, and you can download the filtered rows as a CSV.
+
+<iframe src="https://f2zi6p-md-pavel.shinyapps.io/TexasObesityApp/" width="100%" height="650" style="border: none;"></iframe>
+
+### United States: State-Level Crime Explorer
+
+This app ranks US states on the 1973 arrest rates in R's built-in USArrests data. Choose a measure (murder, assault, rape or urban population), set how many states to show, and switch between bars and a dot plot. The table below the chart lists the same states and values.
+
+<iframe src="https://f2zi6p-md-pavel.shinyapps.io/USArrests/" width="100%" height="650" style="border: none;"></iframe>
+
 ## Assignment 7: Hackathon 2.0
 
 Team Shiny app built on Texas obesity data, with a scatter plot, a bubble chart and a table with embedded charts, following Abela's chart chooser.
